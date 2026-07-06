@@ -1,0 +1,377 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>SIRR - Plataforma Operativa Municipal</title>
+    <link href="https://api.mapbox.com/mapbox-gl-js/v3.25.0/mapbox-gl.css" rel="stylesheet">
+    <script src="https://api.mapbox.com/mapbox-gl-js/v3.25.0/mapbox-gl.js"></script>
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar">
+        <div class="brand">
+          <span class="brand-mark">S</span>
+          <div>
+            <strong>SIRR</strong>
+            <small>Operacion municipal</small>
+          </div>
+        </div>
+
+        <nav class="nav-list" aria-label="Categorias de la plataforma">
+          <button class="nav-item active" type="button" data-view="dashboard">Dashboard</button>
+          <button class="nav-item" type="button" data-view="mapa">Mapa operativo</button>
+          <button class="nav-item" type="button" data-view="contenedores">Contenedores</button>
+          <button class="nav-item" type="button" data-view="alertas">Alertas</button>
+          <button class="nav-item" type="button" data-view="rutas">Ruta recomendada</button>
+          <button class="nav-item" type="button" data-view="historial">Historial</button>
+          <button class="nav-item" type="button" data-view="sistema">Sistema</button>
+        </nav>
+
+        <div class="sidebar-card">
+          <p class="label">Cobertura piloto</p>
+          <strong id="sidebarCoverage">100 contenedores</strong>
+          <span>Valparaiso y Vina del Mar</span>
+        </div>
+      </aside>
+
+      <main class="main">
+        <header class="topbar">
+          <div>
+            <p class="eyebrow">Centro de monitoreo de residuos</p>
+            <h1>SIRR - Plataforma Operativa Municipal</h1>
+            <p class="subtitle">Monitoreo de contenedores, alertas, ruta sugerida y evidencia de lecturas sobre datos persistibles.</p>
+          </div>
+          <div class="connection-stack">
+            <div class="connection">
+              <span id="mqttDot" class="dot"></span>
+              <span id="mqttStatus">Sensores simulados</span>
+            </div>
+            <div class="connection">
+              <span id="databaseDot" class="dot"></span>
+              <span id="databaseStatus">BD local</span>
+            </div>
+          </div>
+        </header>
+
+        <section id="view-dashboard" class="view active">
+          <div class="kpi-row">
+            <article class="kpi">
+              <p class="label">Contenedores</p>
+              <strong id="kpiTotal">0</strong>
+              <small id="kpiCoverage">Piloto municipal</small>
+            </article>
+            <article class="kpi critical">
+              <p class="label">Criticos</p>
+              <strong id="kpiCritical">0</strong>
+              <small>Recoleccion inmediata</small>
+            </article>
+            <article class="kpi alert">
+              <p class="label">Alertas</p>
+              <strong id="kpiAlert">0</strong>
+              <small>Seguimiento operativo</small>
+            </article>
+            <article class="kpi">
+              <p class="label">Promedio llenado</p>
+              <strong><span id="kpiAverage">0</span>%</strong>
+              <small>Ultima lectura por contenedor</small>
+            </article>
+            <article class="kpi">
+              <p class="label">Bateria baja</p>
+              <strong id="kpiBattery">0</strong>
+              <small>Menor o igual a 25%</small>
+            </article>
+            <article class="kpi">
+              <p class="label">Ruta sugerida</p>
+              <strong id="kpiRoute">0</strong>
+              <small>Paradas priorizadas</small>
+            </article>
+          </div>
+
+          <div class="dashboard-layout">
+            <article class="panel container-panel">
+              <div class="panel-head">
+                <div>
+                  <p class="label">Contenedor seleccionado</p>
+                  <h2 id="containerId">VAL-001</h2>
+                  <p id="containerName" class="panel-note">Contenedor inteligente</p>
+                  <p id="containerSector" class="panel-note">Sector piloto</p>
+                </div>
+                <span id="containerStatus" class="status status-empty">SIN DATOS</span>
+              </div>
+
+              <div class="container-stage">
+                <div class="smart-bin" aria-hidden="true">
+                  <div class="bin-sensor"></div>
+                  <div class="bin-lid"></div>
+                  <div class="bin-body">
+                    <div id="fillVisual" class="bin-fill"></div>
+                    <div class="bin-shine"></div>
+                    <div class="bin-rib rib-a"></div>
+                    <div class="bin-rib rib-b"></div>
+                    <div class="bin-rib rib-c"></div>
+                  </div>
+                  <div class="bin-base"></div>
+                </div>
+                <div class="fill-readout">
+                  <p class="metric-value"><span id="fillLevel">0</span>%</p>
+                  <p class="metric-label">nivel de llenado</p>
+                  <div class="thresholds">
+                    <span>Normal &lt;75%</span>
+                    <span>Alerta 75-89%</span>
+                    <span>Critico &gt;=90%</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="metrics">
+                <div>
+                  <p id="temperature" class="metric-small">0.0 C</p>
+                  <p class="metric-label">temperatura</p>
+                </div>
+                <div>
+                  <p id="weight" class="metric-small">0.0 kg</p>
+                  <p class="metric-label">peso estimado</p>
+                </div>
+                <div>
+                  <p id="battery" class="metric-small">0%</p>
+                  <p class="metric-label">bateria</p>
+                </div>
+              </div>
+
+              <div class="location-card">
+                <div>
+                  <p class="label">Ubicacion operacional</p>
+                  <h3 id="locationAddress">Referencia no disponible</h3>
+                  <span id="locationZone">Zona no definida</span>
+                  <small id="locationCommune">Comuna y sector no definidos</small>
+                </div>
+                <div class="location-actions">
+                  <button id="locationMapBtn" type="button">Ver en mapa</button>
+                  <button id="locationHistoryBtn" type="button">Historial</button>
+                </div>
+              </div>
+
+              <div class="simulation-card">
+                <div>
+                  <p class="label">Simulacion de lectura</p>
+                  <h3>Actualizar estado del contenedor</h3>
+                </div>
+                <div class="simulation-actions">
+                  <button class="scenario-btn" data-scenario="NORMAL" type="button">Normal</button>
+                  <button class="scenario-btn" data-scenario="ALERTA" type="button">Alerta</button>
+                  <button class="scenario-btn danger" data-scenario="CRITICO" type="button">Critico</button>
+                  <button id="simulateBtn" type="button">Secuencia automatica</button>
+                </div>
+              </div>
+            </article>
+
+            <article class="panel quick-panel">
+              <div class="panel-head">
+                <div>
+                  <p class="label">Seleccion rapida</p>
+                  <h2>Contenedores monitoreados</h2>
+                </div>
+                <span id="quickCount" class="map-pill">0 registros</span>
+              </div>
+
+              <div class="quick-filters" aria-label="Filtros rapidos de contenedores">
+                <button class="quick-filter active" type="button" data-quick-filter="TODOS">Todos</button>
+                <button class="quick-filter" type="button" data-quick-filter="CRITICO">Criticos</button>
+                <button class="quick-filter" type="button" data-quick-filter="ALERTA">Alertas</button>
+                <button class="quick-filter" type="button" data-quick-filter="BATERIA">Bateria baja</button>
+              </div>
+
+              <div id="quickContainerList" class="quick-list"></div>
+            </article>
+
+            <article class="panel chart-panel">
+              <div class="panel-head">
+                <div>
+                  <p class="label">Distribucion operacional</p>
+                  <h2>Estado por comuna</h2>
+                </div>
+              </div>
+              <div id="communeBars" class="bar-list"></div>
+            </article>
+
+            <article class="panel priority-panel">
+              <div class="panel-head">
+                <div>
+                  <p class="label">Prioridades actuales</p>
+                  <h2>Atencion inmediata</h2>
+                </div>
+              </div>
+              <div id="priorityList" class="priority-list"></div>
+            </article>
+          </div>
+        </section>
+
+        <section id="view-mapa" class="view">
+          <article class="panel map-panel">
+            <div class="panel-head">
+              <div>
+                <p class="label">Mapa operativo</p>
+                <h2>Valparaiso y Vina del Mar</h2>
+              </div>
+              <div class="panel-actions">
+                <label class="zone-control">
+                  <span>Zona operativa</span>
+                  <select id="routeZoneSelect"></select>
+                </label>
+                <span id="mapStatus" class="map-pill">Mapbox cargando</span>
+              </div>
+            </div>
+            <div class="map-shell">
+              <div id="map" class="map"></div>
+              <div id="mapFallback" class="map-fallback">
+                <div class="street street-a"></div>
+                <div class="street street-b"></div>
+                <div class="street street-c"></div>
+                <div id="fallbackMarker" class="marker">V1</div>
+              </div>
+            <div class="map-card">
+              <p class="label">Ruta sugerida</p>
+              <strong id="routeSummary">Esperando lectura</strong>
+              <span id="routeDetail" hidden></span>
+              <small id="routeMeta">0 km estimados | 0 min</small>
+            </div>
+            <div class="segment-card">
+              <p class="label">Tramo activo</p>
+              <strong id="activeSegmentTitle">Esperando ruta</strong>
+              <span id="activeSegmentDetail">Seleccione una ruta para ver el tramo operativo.</span>
+              <small id="activeSegmentMeta">-</small>
+              <div class="segment-actions">
+                <button id="prevSegmentBtn" type="button">Anterior</button>
+                <button id="nextSegmentBtn" type="button">Siguiente</button>
+                <button id="fullRouteBtn" type="button">Ruta completa</button>
+              </div>
+            </div>
+          </div>
+          <div id="segmentList" class="segment-list"></div>
+        </article>
+      </section>
+
+        <section id="view-contenedores" class="view">
+          <article class="panel">
+            <div class="panel-head">
+              <div>
+                <p class="label">Inventario desde BD</p>
+                <h2>Contenedores monitoreados</h2>
+              </div>
+              <span id="tableCount" class="map-pill">0 registros</span>
+            </div>
+
+            <div class="filters">
+              <input id="searchInput" type="search" placeholder="Buscar por ID, sector o comuna">
+              <select id="comunaFilter">
+                <option value="">Todas las comunas</option>
+              </select>
+              <select id="sectorFilter">
+                <option value="">Todos los sectores</option>
+              </select>
+              <select id="zoneFilter">
+                <option value="">Todas las zonas</option>
+              </select>
+              <select id="statusFilter">
+                <option value="">Todos los estados</option>
+                <option value="NORMAL">Normal</option>
+                <option value="ALERTA">Alerta</option>
+                <option value="CRITICO">Critico</option>
+                <option value="SIN DATOS">Sin datos</option>
+              </select>
+            </div>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Comuna</th>
+                    <th>Sector</th>
+                    <th>Ubicacion</th>
+                    <th>Zona</th>
+                    <th>Llenado</th>
+                    <th>Estado</th>
+                    <th>Bateria</th>
+                    <th>Ultima lectura</th>
+                    <th>Accion</th>
+                  </tr>
+                </thead>
+                <tbody id="containerTable"></tbody>
+              </table>
+            </div>
+          </article>
+        </section>
+
+        <section id="view-alertas" class="view">
+          <article class="panel">
+            <div class="panel-head">
+              <div>
+                <p class="label">Alertas operativas</p>
+                <h2>Contenedores que requieren seguimiento</h2>
+              </div>
+            </div>
+            <div id="alertsList" class="alert-grid"></div>
+          </article>
+        </section>
+
+        <section id="view-rutas" class="view">
+          <article class="panel">
+            <div class="panel-head">
+              <div>
+                <p class="label">Ruta recomendada</p>
+                <h2 id="routeTitle">Esperando calculo</h2>
+                <p id="routeSubtitle" class="panel-note">Secuencia optimizada por cercania para contenedores sobre 75%.</p>
+              </div>
+              <span id="routeStats" class="map-pill">0 km | 0 min</span>
+            </div>
+            <div id="routeStops" class="route-stops"></div>
+          </article>
+        </section>
+
+        <section id="view-historial" class="view">
+          <article class="panel history-panel">
+            <div class="panel-head">
+              <div>
+                <p class="label">Lecturas recibidas</p>
+                <h2>Historial del contenedor seleccionado</h2>
+              </div>
+            </div>
+            <p id="topic" class="topic"></p>
+            <ul id="history" class="history"></ul>
+          </article>
+        </section>
+
+        <section id="view-sistema" class="view">
+          <div class="system-grid">
+            <article class="panel">
+              <p class="label">Base de datos</p>
+              <h2 id="systemDatabase">BD local</h2>
+              <p class="panel-note">Supabase se usa cuando las credenciales estan configuradas en el servidor.</p>
+            </article>
+            <article class="panel">
+              <p class="label">Sensores</p>
+              <h2 id="systemSensors">Simulacion local</h2>
+              <p class="panel-note">MQTT/Wokwi queda como integracion opcional para evolucion tecnica.</p>
+            </article>
+            <article class="panel">
+              <p class="label">Umbrales</p>
+              <h2>75% alerta / 90% critico</h2>
+              <p class="panel-note">La ruta incluye contenedores sobre 75% dentro de la zona operativa seleccionada y optimiza la cercania entre paradas.</p>
+            </article>
+            <article class="panel">
+              <p class="label">Datos de demo</p>
+              <h2>Seed municipal</h2>
+              <p class="panel-note">100 contenedores distribuidos entre Valparaiso y Vina del Mar.</p>
+              <button id="seedBtn" class="secondary" type="button">Recargar seed</button>
+            </article>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <script src="app.js"></script>
+  </body>
+</html>
